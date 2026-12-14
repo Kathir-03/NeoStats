@@ -69,12 +69,6 @@ OPENAI_MODEL=gpt-6-luna
 
 > **Note:** `src/ridewise.db` is included in `src/` and auto-detected by `src/config.py`. Never commit your `.env` file.
 
-### 4. Run Automated Tests (Optional Sanity Check)
-```bash
-pytest -v
-```
-All 15 unit tests (calculators, UTC/IST boundary, `GOLD` grace cliff, policy KB, and role/SQL security guardrails) run offline without using LLM API quota.
-
 ### 5. Launch the Application
 ```bash
 streamlit run app.py

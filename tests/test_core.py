@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from src.agent import _execute_tool, get_tools_for_role
+from src.agent import _execute_tool, build_system_prompt, get_tools_for_role
 from src.calculators import (
     calculate_cancellation_refund,
     calculate_ev_low_battery_fee,
@@ -173,6 +173,11 @@ class TestAgentGuardrails(unittest.TestCase):
     def test_execute_tool_blocks_agent_tool_for_customer(self) -> None:
         res = _execute_tool("run_readonly_sql", {"sql": "SELECT 1"}, "Customer", "CUST0001")
         self.assertIn("ACCESS_DENIED", res["error"])
+
+    def test_system_prompt_enforces_domain_scope(self) -> None:
+        prompt = build_system_prompt("Customer", "CUST0001")
+        self.assertIn("STRICT DOMAIN SCOPE", prompt)
+        self.assertIn("off-topic", prompt)
 
 
 if __name__ == "__main__":

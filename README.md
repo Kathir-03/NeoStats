@@ -96,30 +96,14 @@ Open the local URL printed by Streamlit (typically `http://localhost:8501`).
 ## Architecture Overview
 
 ```mermaid
-flowchart TB
-    UI["Streamlit Chat UI (app.py)<br/>Role Switcher · Customer ID · New Conversation · Sources Expander"]
+flowchart TD
+    U(["User: Customer / Agent"]) --> UI["Streamlit UI<br/>app.py"]
+    UI --> Agent["Agent & Guardrails<br/>src/agent.py"]
+    Agent <--> LLM(["NeoStats LLM<br/>gpt-6-luna"])
 
-    subgraph AgentLayer["Orchestrator & Guardrails (src/agent.py)"]
-        Prompt["Role-Aware System Prompt<br/>Domain Scope + Schema + UTC/IST Rules"]
-        Filter["Role Tool Filter (get_tools_for_role)<br/>Omits Agent SQL tools for Customers"]
-        Loop["Bounded Tool-Calling Loop (gpt-6-luna)<br/>reasoning_effort='none' · Exponential Backoff"]
-    end
-
-    subgraph DomainLayer["Verified Domain Tools"]
-        KB["Policy Knowledge Base (src/policy_kb.py)<br/>RW-POL-01 to 05 + Scanned Annexures"]
-        Calc["Deterministic Calculators (src/calculators.py)<br/>Rental · Deposit · v1/v2 Refund · Late Fee · EV · GST"]
-        DB["Read-Only DB & Security Layer (src/db.py)<br/>SQLite ?mode=ro · Ownership Check · SQL Validator"]
-    end
-
-    Data[("src/ridewise.db<br/>5 Tables (Read-Only)")]
-
-    UI --> Prompt --> Loop
-    Filter --> Loop
-    Loop <--> KB
-    Loop <--> DB
-    DB --> Calc
-    DB --> Data
-    Loop --> UI
+    Agent --> KB["Policy KB<br/>src/policy_kb.py"]
+    Agent --> Audit["DB & Calculators<br/>src/db.py<br/>src/calculators.py"]
+    Audit --> SQLite[("Read-Only SQLite<br/>src/ridewise.db")]
 ```
 
 ### Design Highlights

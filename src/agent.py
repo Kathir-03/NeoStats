@@ -323,6 +323,7 @@ def _call_llm_with_retry(
                 messages=messages,
                 tools=tools,
                 tool_choice="auto",
+                reasoning_effort="none",
                 temperature=0.1,
             )
         except (RateLimitError, APITimeoutError, APIConnectionError) as exc:

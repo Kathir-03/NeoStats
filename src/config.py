@@ -37,6 +37,7 @@ def resolve_db_path() -> Path:
 
     candidates.extend([
         PROJECT_ROOT / "ridewise.db",
+        PROJECT_ROOT / "src" / "ridewise.db",
         PROJECT_ROOT / "data" / "ridewise.db",
         PROJECT_ROOT / "Neostats Hackathon AI Usecase 6" / "Neostats Hackathon AI Usecase" / "ridewise.db",
     ])

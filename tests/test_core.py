@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import unittest
 
+from src.agent import _execute_tool, get_tools_for_role
 from src.calculators import (
     calculate_cancellation_refund,
     calculate_ev_low_battery_fee,
@@ -160,6 +161,18 @@ class TestDatabaseAndSecurity(unittest.TestCase):
         self.assertGreater(bookings["count"], 0)
         quote = simulate_rental_quote("Ather 450X", 10)
         self.assertEqual(quote["quotes"][0]["rental_charge"]["amount_excl_gst"], 700.0)
+
+
+class TestAgentGuardrails(unittest.TestCase):
+    def test_customer_tool_surface_excludes_agent_tools(self) -> None:
+        names = {t["function"]["name"] for t in get_tools_for_role("Customer")}
+        self.assertNotIn("run_readonly_sql", names)
+        self.assertNotIn("lookup_customer", names)
+        self.assertNotIn("get_fleet_status", names)
+
+    def test_execute_tool_blocks_agent_tool_for_customer(self) -> None:
+        res = _execute_tool("run_readonly_sql", {"sql": "SELECT 1"}, "Customer", "CUST0001")
+        self.assertIn("ACCESS_DENIED", res["error"])
 
 
 if __name__ == "__main__":

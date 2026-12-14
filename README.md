@@ -16,7 +16,7 @@ A production-oriented conversational AI assistant for **RideWise Mobility Pvt. L
 
 ---
 
-## Quick Setup (< 5 Minutes)
+## Quick Setup
 
 ### Prerequisites
 - Python **3.10+** (tested on Python 3.12)

@@ -11,6 +11,13 @@ from src.calculators import (
     calculate_rental_charge,
     calculate_security_deposit,
 )
+from src.db import (
+    get_booking_full_audit,
+    get_my_bookings,
+    lookup_customer,
+    run_readonly_sql,
+    simulate_rental_quote,
+)
 from src.policy_kb import search_policies
 
 
@@ -113,6 +120,46 @@ class TestCalculators(unittest.TestCase):
         fee_10 = calculate_ev_low_battery_fee("EV_SCOOTER", 10)
         self.assertFalse(fee_10["applicable"])
         self.assertEqual(fee_10["total_incl_gst"], 0.0)
+
+
+class TestDatabaseAndSecurity(unittest.TestCase):
+    def test_customer_cannot_access_other_customer_booking(self) -> None:
+        # B-0001 belongs to CUST0001; CUST0002 must be denied
+        denied = get_booking_full_audit("Customer", "CUST0002", "B-0001")
+        self.assertIn("error", denied)
+        self.assertIn("ACCESS_DENIED", denied["error"])
+
+        # CUST0001 can access B-0001 and gets GOLD 20-min grace = ₹0 late fee
+        ok = get_booking_full_audit("Customer", "CUST0001", "B-0001")
+        self.assertNotIn("error", ok)
+        self.assertTrue(ok["policy_calculations"]["late_return_fee"]["grace_applied"])
+        self.assertEqual(ok["policy_calculations"]["late_return_fee"]["total_incl_gst"], 0.0)
+
+    def test_failed_payment_excluded_from_success_totals(self) -> None:
+        # B-0002 has PAY00002 FAILED (270) and PAY00003 SUCCESS (270)
+        audit = get_booking_full_audit("Support Agent", None, "B-0002")
+        self.assertEqual(audit["payments_summary"]["successful_totals_by_type"]["BOOKING"]["amount_excl_gst"], 270.0)
+        self.assertEqual(len(audit["payments_summary"]["failed_attempts_not_charged"]), 1)
+
+    def test_customer_blocked_from_agent_sql_and_lookup(self) -> None:
+        sql_res = run_readonly_sql("Customer", "SELECT * FROM customers")
+        self.assertIn("ACCESS_DENIED", sql_res["error"])
+        lookup_res = lookup_customer("Customer", "CUST0001")
+        self.assertIn("ACCESS_DENIED", lookup_res["error"])
+
+    def test_support_agent_sql_guardrails(self) -> None:
+        self.assertIn("SQL_REJECTED", run_readonly_sql("Support Agent", "DELETE FROM customers")["error"])
+        self.assertIn("SQL_REJECTED", run_readonly_sql("Support Agent", "SELECT 1; DROP TABLE bookings")["error"])
+        self.assertIn("SQL_REJECTED", run_readonly_sql("Support Agent", "PRAGMA table_info(customers)")["error"])
+
+        ok_sql = run_readonly_sql("Support Agent", "SELECT COUNT(*) AS cnt FROM customers")
+        self.assertEqual(ok_sql["rows"][0]["cnt"], 200)
+
+    def test_my_bookings_and_quote(self) -> None:
+        bookings = get_my_bookings("CUST0001")
+        self.assertGreater(bookings["count"], 0)
+        quote = simulate_rental_quote("Ather 450X", 10)
+        self.assertEqual(quote["quotes"][0]["rental_charge"]["amount_excl_gst"], 700.0)
 
 
 if __name__ == "__main__":

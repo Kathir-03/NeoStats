@@ -14,6 +14,7 @@ from src.calculators import (
 )
 from src.db import (
     get_booking_full_audit,
+    get_fleet_status,
     get_my_bookings,
     lookup_customer,
     run_readonly_sql,
@@ -157,8 +158,13 @@ class TestDatabaseAndSecurity(unittest.TestCase):
         self.assertEqual(ok_sql["rows"][0]["cnt"], 200)
 
     def test_my_bookings_and_quote(self) -> None:
-        bookings = get_my_bookings("CUST0001")
-        self.assertGreater(bookings["count"], 0)
+        bookings = get_my_bookings("CUST0106")
+        self.assertEqual(bookings["count"], 57)
+        fleet = get_fleet_status("Support Agent")
+        self.assertEqual(fleet["count"], 60)
+        customers = run_readonly_sql("Support Agent", "SELECT customer_id FROM customers")
+        self.assertEqual(customers["row_count"], 200)
+        self.assertFalse(customers["truncated"])
         quote = simulate_rental_quote("Ather 450X", 10)
         self.assertEqual(quote["quotes"][0]["rental_charge"]["amount_excl_gst"], 700.0)
 

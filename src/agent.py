@@ -77,7 +77,7 @@ TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
                 "type": "object",
                 "properties": {
                     "booking_status": {"type": "string", "description": "Optional status filter"},
-                    "limit": {"type": "integer", "description": "Max rows to return (default 20)"},
+                    "limit": {"type": "integer", "description": "Max rows to return (default 100)"},
                 },
                 "required": [],
             },
@@ -174,7 +174,7 @@ TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
             "name": "run_readonly_sql",
             "description": (
                 "Support Agent only: Run a read-only SQLite SELECT or WITH query against ridewise.db for aggregations, "
-                "cross-customer reports, or operational lookups. Max 50 rows returned."
+                "cross-customer reports, or operational lookups. Max 200 rows returned."
             ),
             "parameters": {
                 "type": "object",
@@ -279,7 +279,7 @@ def _execute_tool(
         return get_my_bookings(
             session_customer_id=session_customer_id,
             booking_status=arguments.get("booking_status"),
-            limit=int(arguments.get("limit", 20)),
+            limit=int(arguments.get("limit", 100)),
         )
     if name == "get_booking_full_audit":
         return get_booking_full_audit(

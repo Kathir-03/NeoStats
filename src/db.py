@@ -68,7 +68,7 @@ def get_my_profile(session_customer_id: str) -> dict[str, Any]:
 def get_my_bookings(
     session_customer_id: str,
     booking_status: str | None = None,
-    limit: int = 20,
+    limit: int = 100,
 ) -> dict[str, Any]:
     """List bookings belonging strictly to the logged-in customer."""
     cid = session_customer_id.strip().upper()

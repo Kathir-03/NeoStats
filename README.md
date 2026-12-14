@@ -127,7 +127,7 @@ flowchart TB
 1. **Code-Enforced Entitlements (Defense in Depth):**
    - `get_tools_for_role("Customer")` physically omits `run_readonly_sql`, `lookup_customer`, and `get_fleet_status` from the OpenAI `tools` payload.
    - `_execute_tool` injects `session_customer_id` from Streamlit's session state (never from LLM arguments), and `get_booking_full_audit` rejects mismatched bookings with `ACCESS_DENIED`.
-   - Support Agent SQL passes through `run_readonly_sql`, which strips comments, enforces single `SELECT`/`WITH` statements, blocks write/admin keywords, caps output at 50 rows, and connects via SQLite URI `?mode=ro`.
+   - Support Agent SQL passes through `run_readonly_sql`, which strips comments, enforces single `SELECT`/`WITH` statements, blocks write/admin keywords, caps output at 200 rows, and connects via SQLite URI `?mode=ro`.
 2. **UTC ↔ IST & Accounting Edge-Case Handling:**
    - All `ridewise.db` timestamps are UTC; `src/config.py` encodes the Policy v2 cutoff (`1 July 2026 00:00 IST` = `2026-06-30 18:30:00 UTC`).
    - `get_booking_full_audit` excludes `FAILED` payment retries from paid totals, keeps `REFUND` rows separate, and surfaces `RW-POL-01 Clause 5.3` (deposit refunds are handled by the gateway and do not appear in `payments`).
